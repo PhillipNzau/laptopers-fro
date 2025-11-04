@@ -1,5 +1,5 @@
-import { CommonModule, NgOptimizedImage } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { HubCard } from '../../shared/components/hub-card/hub-card';
 import { HubService } from '../../shared/services/hubService';
 import {
@@ -13,16 +13,12 @@ import { HotToastService } from '@ngneat/hot-toast';
 import { HubResponseModel } from '../../shared/models/hubs-model';
 import { Modal } from '../../shared/components/modal/modal';
 import { debounceTime, switchMap } from 'rxjs';
+import { Search } from '../../shared/components/search/search';
+import { SearchService } from '../../shared/services/search-service';
 
 @Component({
   selector: 'app-hubs',
-  imports: [
-    ReactiveFormsModule,
-    CommonModule,
-    HubCard,
-    Modal,
-    NgOptimizedImage,
-  ],
+  imports: [ReactiveFormsModule, CommonModule, HubCard, Modal, Search],
   templateUrl: './hubs.html',
   styleUrl: './hubs.css',
 })
@@ -30,6 +26,8 @@ export class Events implements OnInit {
   fb = inject(FormBuilder);
   hubService = inject(HubService);
   toastService = inject(HotToastService);
+  searchService = inject(SearchService);
+  private searchQuery = signal('');
 
   usr = JSON.parse(localStorage.getItem('uWfUsr') || '');
   userDetails = signal<any>(this.usr);
@@ -52,8 +50,15 @@ export class Events implements OnInit {
     images: this.fb.nonNullable.array<File>([]),
   });
 
+  constructor() {
+    // sync search service query → local signal
+    this.searchService.searchQuery$.subscribe((query) =>
+      this.searchQuery.set(query)
+    );
+  }
+
   ngOnInit(): void {
-    this.getAllEvents();
+    this.getAllHubs();
     this.searchControl.valueChanges
       .pipe(
         debounceTime(200),
@@ -84,7 +89,7 @@ export class Events implements OnInit {
     this.isLayout.set(!this.isLayout());
   }
 
-  getAllEvents() {
+  getAllHubs() {
     const loadingToast = this.toastService.loading('Processing...');
 
     this.hubService.getAllHub().subscribe({
@@ -104,6 +109,21 @@ export class Events implements OnInit {
       },
     });
   }
+
+  filteredHubs = computed(() => {
+    const data = this.hubs().slice().reverse() || [];
+    const q = this.searchQuery().trim().toLowerCase();
+
+    if (!q) return data;
+
+    return data.filter((c) =>
+      [c.title, c.location_name, c.rating].some((field) =>
+        String(field ?? '')
+          .toLowerCase()
+          .includes(q)
+      )
+    );
+  });
 
   isModal = signal<boolean>(false);
   toggleAddModal() {
@@ -165,7 +185,7 @@ export class Events implements OnInit {
 
     this.hubService.createHub(formData).subscribe({
       next: (res) => {
-        this.getAllEvents();
+        this.getAllHubs();
 
         this.isModal.set(false);
 

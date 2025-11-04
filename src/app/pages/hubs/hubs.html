@@ -60,30 +60,7 @@
 </section>
 
 <section class="pt-6 px-5 flex items-center justify-between gap-4">
-  <div
-    class="flex w-full bg-primary/40 items-center gap-1 py-2 px-3 rounded-xl text-text"
-  >
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      class="opacity-75"
-    >
-      <path d="m21 21-4.34-4.34" />
-      <circle cx="11" cy="11" r="8" />
-    </svg>
-    <input
-      type="search"
-      placeholder="Search..."
-      class="w-[20vw] bg-transparent px-3 text-sm placeholder:opacity-70 outline-none"
-    />
-  </div>
+  <app-search />
 
   <button
     (click)="toggleAddModal()"
@@ -101,7 +78,7 @@
   }"
   class="pt-6 px-4 text-text grid gap-4 mb-7"
 >
-  @for (item of hubs(); track $index) {
+  @for (item of filteredHubs(); track $index) {
   <app-hub-card [hubData]="item" />
   }
 </section>
@@ -149,10 +126,10 @@
 
           <input
             id="location"
-            type="text"
+            type="search"
             placeholder="Enter city or country"
             [formControl]="searchControl"
-            class="h-14 w-full rounded-lg border border-themeMainColor px-6 text-base text-stone-900 placeholder-neutral-300 outline-none transition-all duration-200 focus:border-themeMainColor"
+            class="w-full border py-3 rounded-xl px-2 text-shadow outline-none"
           />
         </div>
         @if (suggestions.length > 0) {
@@ -215,12 +192,9 @@
             @for (img of imagePreviews; track $index) {
             <div class="relative w-40 h-32">
               <img
-                [ngSrc]="img"
-                width="400"
-                height="300"
+                [src]="img"
                 alt="Uploaded workspace image"
                 class="object-cover w-full h-full rounded border"
-                loading="lazy"
               />
               <button
                 type="button"
